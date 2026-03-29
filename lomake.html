@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Puhelinluettelo</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 30px;
+      }
+
+      h1 {
+        margin-bottom: 20px;
+      }
+
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+
+      th,
+      td {
+        border: 1px solid #ccc;
+        padding: 10px;
+        text-align: left;
+      }
+
+      th {
+        background-color: #f4f4f4;
+      }
+
+      button {
+        padding: 5px 10px;
+        cursor: pointer;
+        margin-right: 5px;
+      }
+
+      button:hover {
+        background-color: #ddd;
+      }
+
+      input {
+        padding: 5px;
+        width: 100%;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Puhelinluettelo</h1>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Nimi</th>
+          <th>Puhelin</th>
+          <th>Muokkaus</th>
+        </tr>
+      </thead>
+      <tbody id="data"></tbody>
+    </table>
+
+    <script>
+      const url = "http://localhost:3000/items";
+
+      // Hae kaikki henkilöt
+      async function haeData() {
+        const res = await fetch(url);
+        const data = await res.json();
+        naytaData(data);
+      }
+
+      // Näytä taulukko
+      function naytaData(lista) {
+        const tbody = document.getElementById("data");
+        tbody.innerHTML = "";
+
+        lista.forEach((henkilo) => {
+          const tr = document.createElement("tr");
+
+          tr.innerHTML = `
+      <td>${henkilo.nimi}</td>
+      <td id="numero-${henkilo.id}">${henkilo.puhelin}</td>
+      <td id="toiminnot-${henkilo.id}">
+        <button onclick="aloitaMuokkaus(${henkilo.id}, '${henkilo.puhelin}')">Muokkaa</button>
+        <button onclick="poistaHenkilo(${henkilo.id})" style="background-color: #ffcccc;">Poista</button>
+      </td>
+    `;
+
+          tbody.appendChild(tr);
+        });
+      }
+
+      // muokkaus
+      function aloitaMuokkaus(id, vanhaNumero) {
+        const numeroTd = document.getElementById(`numero-${id}`);
+        const toiminnotTd = document.getElementById(`toiminnot-${id}`);
+
+        numeroTd.innerHTML = `<input type="text" id="input-${id}" value="${vanhaNumero}">`;
+
+        toiminnotTd.innerHTML = `
+        <button onclick="tallennaMuokkaus(${id})">Tallenna</button>
+        <button onclick="haeData()">Peruuta</button>
+      `;
+      }
+
+      // Poista henkilö (DELETE)
+      async function poistaHenkilo(id) {
+        if (confirm("Haluatko varmasti poistaa tämän yhteystiedon?")) {
+          await fetch(`${url}/${id}`, {
+            method: "DELETE",
+          });
+          haeData(); // Päivitä lista poiston jälkeen
+        }
+      }
+
+      // Tallenna muutokset (PUT)
+      async function tallennaMuokkaus(id) {
+        const uusiNumero = document.getElementById(`input-${id}`).value;
+
+        const res = await fetch(`${url}/${id}`);
+        const henkilo = await res.json();
+
+        henkilo.puhelin = uusiNumero;
+
+        await fetch(`${url}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(henkilo),
+        });
+
+        haeData(); // Päivitä näkymä
+      }
+
+      // Käynnistys
+      haeData();
+    </script>
+  </body>
+</html>
